@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeuroRoute — Quick Project Tester</title>
+  <style>
+    :root { --bg:#09090b; --surface:#111114; --surface2:#18181b; --border:#27272a; --text:#fafafa; --muted:#a1a1aa; --accent:#6366f1; --green:#10b981; --red:#ef4444; --mono:ui-monospace,SFMono-Regular,Menlo,monospace; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); padding: 28px 18px; line-height: 1.5; }
+    .wrap { max-width: 960px; margin: 0 auto; display: grid; gap: 16px; }
+    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 14px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; margin-top: 10px; }
+    input, select, textarea { width: 100%; background: var(--surface2); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 9px 10px; font-size: 13px; font-family: inherit; }
+    textarea { min-height: 120px; resize: vertical; }
+    button { background: var(--accent); color: #fff; border: none; border-radius: 6px; padding: 9px 14px; font-size: 13px; font-weight: 500; cursor: pointer; }
+    button.ghost { background: var(--surface2); border: 1px solid var(--border); color: var(--text); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; border: 1px solid var(--border); background: var(--surface2); }
+    .badge.ok { color: var(--green); border-color: rgba(16,185,129,.4); }
+    .badge.err { color: var(--red); border-color: rgba(239,68,68,.4); }
+    .kv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-top: 12px; }
+    .kv { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 8px; }
+    .kv span { display: block; font-size: 11px; color: var(--muted); }
+    .kv strong { font-size: 13px; }
+    pre { background: var(--surface2); border: 1px solid var(--border); padding: 12px; border-radius: 8px; overflow-x: auto; font-family: var(--mono); font-size: 12px; margin-top: 8px; }
+    .err-box { margin-top: 10px; padding: 10px; border-radius: 6px; border: 1px solid rgba(239,68,68,.45); background: rgba(239,68,68,.1); color: #fca5a5; font-size: 13px; display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div>
+        <h1 style="font-size:20px;">NeuroRoute — Project Test Input</h1>
+        <p style="font-size:12px;color:var(--muted);">Send a live adaptive inference request to <code>POST /v1/inference</code></p>
+      </div>
+      <div class="row">
+        <a href="/console" style="color:var(--text);font-size:13px;text-decoration:none;padding:6px 10px;border:1px solid var(--border);border-radius:6px;">Open Full Console</a>
+        <a href="/docs" target="_blank" style="color:var(--text);font-size:13px;text-decoration:none;padding:6px 10px;border:1px solid var(--border);border-radius:6px;">API Docs</a>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2 style="font-size:15px;">Request Input</h2>
+        <label>NeuroRoute Project API Key (<code>nr_live_...</code>)</label>
+        <div class="row">
+          <input id="apiKey" type="password" placeholder="Paste your nr_live_... API key" style="flex:1" />
+          <button type="button" class="ghost" onclick="toggleKey(this)">Show</button>
+        </div>
+
+        <label>Prompt</label>
+        <textarea id="prompt" placeholder="Ask a question, paste code, or test RAG/tools (e.g. Calculate 42 * 18)..."></textarea>
+
+        <div class="row" style="margin-top:10px;">
+          <div style="flex:1">
+            <label style="margin-top:0">Routing Mode</label>
+            <select id="mode">
+              <option value="automatic">Automatic (Adaptive)</option>
+              <option value="manual">Manual</option>
+            </select>
+          </div>
+          <div style="flex:1">
+            <label style="margin-top:0">Category Override</label>
+            <select id="category">
+              <option value="">Auto</option>
+              <option value="small">Small</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+              <option value="premium">Premium</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:12px;font-size:13px;">
+          <label style="margin:0;display:flex;align-items:center;gap:6px;color:var(--text)"><input type="checkbox" id="rag" style="width:auto" /> RAG</label>
+          <label style="margin:0;display:flex;align-items:center;gap:6px;color:var(--text)"><input type="checkbox" id="tools" checked style="width:auto" /> Tools</label>
+          <label style="margin:0;display:flex;align-items:center;gap:6px;color:var(--text)"><input type="checkbox" id="verif" checked style="width:auto" /> Verification</label>
+        </div>
+
+        <div class="row" style="margin-top:14px;">
+          <button id="sendBtn" onclick="sendTest()">Run Test Inference</button>
+          <button type="button" class="ghost" onclick="clearForm()">Clear</button>
+        </div>
+        <div id="errBox" class="err-box"></div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+          <h2 style="font-size:15px;">Response</h2>
+          <span id="statusBadge" class="badge">Idle</span>
+        </div>
+        <div id="answerBox" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px;min-height:130px;white-space:pre-wrap;font-size:13px;color:var(--muted);">Enter an API key and prompt, then click Run Test Inference.</div>
+        <div id="metaGrid" class="kv-grid"></div>
+        <details style="margin-top:12px;">
+          <summary style="cursor:pointer;font-size:12px;color:var(--muted);">View Raw JSON & Execution Graph</summary>
+          <pre id="rawJson">{}</pre>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function toggleKey(btn) {
+      const inp = document.getElementById('apiKey');
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      btn.textContent = show ? 'Hide' : 'Show';
+    }
+    function clearForm() {
+      document.getElementById('prompt').value = '';
+      document.getElementById('errBox').style.display = 'none';
+      document.getElementById('statusBadge').className = 'badge';
+      document.getElementById('statusBadge').textContent = 'Idle';
+      document.getElementById('answerBox').style.color = 'var(--muted)';
+      document.getElementById('answerBox').textContent = 'Enter an API key and prompt, then click Run Test Inference.';
+      document.getElementById('metaGrid').innerHTML = '';
+      document.getElementById('rawJson').textContent = '{}';
+    }
+    async function sendTest() {
+      const apiKey = document.getElementById('apiKey').value.trim();
+      const prompt = document.getElementById('prompt').value.trim();
+      const errBox = document.getElementById('errBox');
+      errBox.style.display = 'none';
+      if (!apiKey) { errBox.textContent = 'Please enter your nr_live_... API key.'; errBox.style.display = 'block'; return; }
+      if (!prompt) { errBox.textContent = 'Please enter a prompt.'; errBox.style.display = 'block'; return; }
+
+      const btn = document.getElementById('sendBtn');
+      const badge = document.getElementById('statusBadge');
+      btn.disabled = true; btn.textContent = 'Running...';
+      badge.className = 'badge'; badge.textContent = 'Running';
+
+      try {
+        const body = {
+          prompt,
+          routing_mode: document.getElementById('mode').value,
+          model_category: document.getElementById('category').value || undefined,
+          rag_enabled: document.getElementById('rag').checked,
+          tools_enabled: document.getElementById('tools').checked,
+          verification_enabled: document.getElementById('verif').checked,
+        };
+        const res = await fetch('/v1/inference', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-API-Key': apiKey },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data?.error?.message || data?.detail || ('HTTP ' + res.status));
+
+        badge.className = 'badge ok'; badge.textContent = data.status || 'completed';
+        const ans = document.getElementById('answerBox');
+        ans.style.color = 'var(--text)';
+        ans.textContent = data.output || '(Empty response)';
+
+        const m = data.model || {}, a = data.analysis || {}, u = data.usage || {};
+        document.getElementById('metaGrid').innerHTML = [
+          ['Model', m.display_name || m.identifier || 'N/A'],
+          ['Provider', m.provider || 'N/A'],
+          ['Complexity', a.complexity_score != null ? `${a.complexity_score}/10` : 'N/A'],
+          ['Latency', u.latency_ms != null ? `${u.latency_ms} ms` : 'N/A'],
+          ['Tokens', u.total_tokens ?? 'N/A'],
+          ['Est. Cost', u.estimated_cost_usd != null ? `$${Number(u.estimated_cost_usd).toFixed(6)}` : 'N/A'],
+        ].map(([k, v]) => `<div class="kv"><span>${k}</span><strong>${v}</strong></div>`).join('');
+        document.getElementById('rawJson').textContent = JSON.stringify(data, null, 2);
+      } catch (e) {
+        badge.className = 'badge err'; badge.textContent = 'Failed';
+        errBox.textContent = e.message;
+        errBox.style.display = 'block';
+      } finally {
+        btn.disabled = false; btn.textContent = 'Run Test Inference';
+      }
+    }
+  </script>
+</body>
+</html>

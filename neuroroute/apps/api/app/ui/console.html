@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeuroRoute — Adaptive AI Inference & Orchestration</title>
+  <style>
+    :root {
+      --bg: #09090b; --surface: #111114; --surface-2: #18181b; --border: #27272a;
+      --text: #fafafa; --muted: #a1a1aa; --accent: #6366f1; --accent-hover: #4f46e5;
+      --green: #10b981; --amber: #f59e0b; --red: #ef4444; --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    [data-theme="light"] {
+      --bg: #f8fafc; --surface: #ffffff; --surface-2: #f1f5f9; --border: #e2e8f0;
+      --text: #0f172a; --muted: #64748b; --accent: #4f46e5; --accent-hover: #4338ca;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; }
+    .hidden { display: none !important; }
+    .app { display: flex; min-height: 100vh; }
+    .sidebar { width: 248px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 16px 12px; transition: width .15s; }
+    .sidebar.collapsed { width: 64px; }
+    .brand { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px 16px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+    .brand-title { font-weight: 700; font-size: 15px; letter-spacing: -0.02em; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 6px; color: var(--muted); cursor: pointer; font-size: 13px; font-weight: 500; border: none; background: transparent; width: 100%; text-align: left; }
+    .nav-item:hover { background: var(--surface-2); color: var(--text); }
+    .nav-item.active { background: rgba(99, 102, 241, 0.14); color: var(--accent); }
+    .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .topbar { height: 56px; border-bottom: 1px solid var(--border); background: var(--surface); display: flex; align-items: center; justify-content: space-between; padding: 0 24px; gap: 12px; }
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 10px; }
+    .content { padding: 24px; max-width: 1320px; width: 100%; margin: 0 auto; }
+    .grid { display: grid; gap: 16px; }
+    .grid-4 { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+    .grid-2 { grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
+    .card-title { font-size: 13px; color: var(--muted); font-weight: 500; margin-bottom: 6px; }
+    .kpi { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; }
+    h2 { font-size: 18px; font-weight: 600; margin-bottom: 14px; }
+    h3 { font-size: 15px; font-weight: 600; margin-bottom: 10px; }
+    input, select, textarea { width: 100%; background: var(--surface-2); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 8px 10px; font-size: 13px; font-family: inherit; }
+    textarea { min-height: 110px; resize: vertical; }
+    button.btn { background: var(--accent); color: #fff; border: none; border-radius: 6px; padding: 8px 14px; font-size: 13px; font-weight: 500; cursor: pointer; }
+    button.btn:hover { background: var(--accent-hover); }
+    button.btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    button.btn-ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 7px 12px; font-size: 13px; cursor: pointer; }
+    button.btn-sm { padding: 4px 9px; font-size: 12px; }
+    .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); margin-bottom: 14px; padding-bottom: 8px; }
+    .tab-btn { background: transparent; border: 1px solid transparent; color: var(--muted); padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500; }
+    .tab-btn.active { background: var(--surface-2); border-color: var(--border); color: var(--text); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 500; font-size: 12px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 500; border: 1px solid var(--border); }
+    .badge-ok { color: var(--green); border-color: rgba(16,185,129,.35); background: rgba(16,185,129,.1); }
+    .badge-warn { color: var(--amber); border-color: rgba(245,158,11,.35); background: rgba(245,158,11,.1); }
+    .badge-err { color: var(--red); border-color: rgba(239,68,68,.35); background: rgba(239,68,68,.1); }
+    pre { background: var(--surface-2); border: 1px solid var(--border); padding: 12px; border-radius: 8px; overflow-x: auto; font-family: var(--mono); font-size: 12px; }
+    .md-body h1, .md-body h2, .md-body h3 { margin: 10px 0 6px; font-weight: 600; }
+    .md-body p { margin-bottom: 8px; }
+    .md-body ul, .md-body ol { margin: 6px 0 10px 20px; }
+    .md-body code { font-family: var(--mono); background: var(--surface-2); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+    .md-body pre { margin: 8px 0; }
+    .md-body table { margin: 8px 0; border: 1px solid var(--border); }
+    .alert { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 13px; margin-top: 10px; }
+    .alert-err { border-color: rgba(239,68,68,.45); background: rgba(239,68,68,.1); color: #fca5a5; }
+    .alert-ok { border-color: rgba(16,185,129,.45); background: rgba(16,185,129,.1); }
+    .kv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+    .kv { background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; }
+    .kv-label { font-size: 11px; color: var(--muted); }
+    .kv-val { font-size: 13px; font-weight: 600; word-break: break-word; }
+    .auth-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+    .auth-card { width: 100%; max-width: 420px; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .between { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .mt-2 { margin-top: 8px; } .mt-4 { margin-top: 16px; } .mb-4 { margin-bottom: 16px; }
+    .text-muted { color: var(--muted); font-size: 12px; }
+    svg.dag { width: 100%; height: 280px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; }
+    .step-list { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+    .step-item { padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-2); font-size: 12px; display: flex; align-items: center; gap: 8px; }
+    .step-item.done { border-color: rgba(16,185,129,.5); }
+  </style>
+</head>
+<body>
+<div id="authView" class="auth-wrap">
+  <div class="card auth-card">
+    <h2 style="margin-bottom:4px;">NeuroRoute</h2>
+    <p class="text-muted mb-4">Adaptive AI Inference & Orchestration Platform</p>
+    <div class="row mb-4">
+      <button class="btn-ghost" style="flex:1" onclick="setAuthMode('login')">Sign In</button>
+      <button class="btn-ghost" style="flex:1" onclick="setAuthMode('register')">Register</button>
+    </div>
+    <div id="authNameWrap" class="hidden mb-4">
+      <label class="text-muted">Full Name</label>
+      <input id="authName" placeholder="Ada Lovelace" />
+      <label class="text-muted mt-2" style="display:block">Organization Name</label>
+      <input id="authOrg" placeholder="Acme AI Labs" />
+    </div>
+    <div class="mb-4">
+      <label class="text-muted">Email</label>
+      <input id="authEmail" type="email" placeholder="developer@company.ai" />
+    </div>
+    <div class="mb-4">
+      <label class="text-muted">Password</label>
+      <input id="authPassword" type="password" placeholder="Minimum 8 characters" />
+    </div>
+    <div id="authError" class="text-muted" style="color:var(--red);margin-bottom:10px;"></div>
+    <button class="btn" style="width:100%" onclick="submitAuth()">Continue</button>
+  </div>
+</div>
+
+<div id="appView" class="app hidden">
+  <aside id="sidebar" class="sidebar">
+    <div class="brand">
+      <span class="brand-title">NeuroRoute</span>
+      <button class="btn-ghost btn-sm" onclick="document.getElementById('sidebar').classList.toggle('collapsed')">☰</button>
+    </div>
+    <button class="nav-item active" data-sec="overview" onclick="nav('overview', this)">Overview</button>
+    <button class="nav-item" data-sec="playground" onclick="nav('playground', this)">Playground</button>
+    <button class="nav-item" data-sec="api" onclick="nav('api', this)">API & Integration</button>
+    <button class="nav-item" data-sec="models" onclick="nav('models', this)">Model Registry</button>
+    <button class="nav-item" data-sec="routing" onclick="nav('routing', this)">Routing Studio</button>
+    <button class="nav-item" data-sec="graph" onclick="nav('graph', this)">Execution Graph</button>
+    <button class="nav-item" data-sec="knowledge" onclick="nav('knowledge', this)">Knowledge & RAG</button>
+    <button class="nav-item" data-sec="tools" onclick="nav('tools', this)">Tools</button>
+    <button class="nav-item" data-sec="evaluations" onclick="nav('evaluations', this)">Evaluations</button>
+    <button class="nav-item" data-sec="analytics" onclick="nav('analytics', this)">Analytics</button>
+    <button class="nav-item" data-sec="logs" onclick="nav('logs', this)">Logs & Traces</button>
+    <button class="nav-item" data-sec="settings" onclick="nav('settings', this)">Settings</button>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <select id="orgSelect" style="width:190px" onchange="onOrgChange()"></select>
+        <select id="projSelect" style="width:190px" onchange="onProjChange()"></select>
+      </div>
+      <div class="topbar-right">
+        <a href="/docs" target="_blank" class="btn-ghost" style="text-decoration:none">API Docs</a>
+        <button class="btn-ghost" onclick="toggleTheme()">Theme</button>
+        <span id="userBadge" class="text-muted"></span>
+        <button class="btn-ghost" onclick="logout()">Sign Out</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- OVERVIEW -->
+      <section id="sec-overview" class="sec">
+        <h2>Overview</h2>
+        <div id="overviewEmpty" class="card hidden mb-4">
+          <h3>Welcome to NeuroRoute</h3>
+          <p class="text-muted mt-2">No inference requests recorded yet for this project. Head to the Playground or open API & Integration to run your first adaptive request.</p>
+        </div>
+        <div id="overviewKpis" class="grid grid-4">
+          <div class="card"><div class="card-title">Total Requests</div><div class="kpi" id="kpiTotal">0</div></div>
+          <div class="card"><div class="card-title">Avg Latency</div><div class="kpi" id="kpiLat">0 ms</div></div>
+          <div class="card"><div class="card-title">Estimated Cost</div><div class="kpi" id="kpiCost">$0.0000</div></div>
+          <div class="card"><div class="card-title">Escalation Rate</div><div class="kpi" id="kpiEsc">0%</div></div>
+        </div>
+        <div class="card mt-4">
+          <h3>Recent Executions</h3>
+          <table><thead><tr><th>Request</th><th>Task</th><th>Complexity</th><th>Model</th><th>Latency</th><th>Status</th></tr></thead><tbody id="recentExecBody"></tbody></table>
+        </div>
+      </section>
+
+      <!-- PLAYGROUND -->
+      <section id="sec-playground" class="sec hidden">
+        <h2>Interactive Playground</h2>
+        <div class="grid grid-2">
+          <div class="card">
+            <label class="text-muted">Prompt</label>
+            <textarea id="pgPrompt" placeholder="Ask a question, paste code, or request a calculation..."></textarea>
+            <div class="row mt-2">
+              <div style="flex:1"><label class="text-muted">Routing Mode</label><select id="pgMode"><option value="automatic">Automatic</option><option value="manual">Manual</option></select></div>
+              <div style="flex:1"><label class="text-muted">Category Override</label><select id="pgCat"><option value="">Auto</option><option value="small">Small</option><option value="medium">Medium</option><option value="high">High</option><option value="premium">Premium</option></select></div>
+            </div>
+            <div class="row mt-2">
+              <label class="row" style="gap:6px">RAG <select id="pgRag" style="width:auto;padding:4px 8px"><option value="auto" selected>Auto</option><option value="true">Always On</option><option value="false">Off</option></select></label>
+              <label class="row" style="gap:6px"><input type="checkbox" id="pgTools" checked style="width:auto" /> Enable Tools</label>
+              <label class="row" style="gap:6px"><input type="checkbox" id="pgVerif" checked style="width:auto" /> Enable Verification</label>
+              <label class="row" style="gap:6px"><input type="checkbox" id="pgStream" style="width:auto" /> Stream (SSE)</label>
+            </div>
+            <div class="row mt-4">
+              <button id="pgRunBtn" class="btn" onclick="runPlayground()">Run Adaptive Inference</button>
+              <button class="btn-ghost" onclick="clearPlayground()">Clear</button>
+            </div>
+            <div id="pgError" class="alert alert-err hidden"></div>
+          </div>
+
+          <div class="card">
+            <div class="between">
+              <div class="tabs" style="border-bottom:none;margin-bottom:0;padding-bottom:0">
+                <button id="pgTabAnswerBtn" class="tab-btn active" onclick="switchPgTab('answer')">Answer</button>
+                <button id="pgTabDetailsBtn" class="tab-btn" onclick="switchPgTab('details')">Execution Details</button>
+              </div>
+              <button id="pgCopyAnswerBtn" class="btn-ghost btn-sm" onclick="copyText('pgAnswerRaw')">Copy Answer</button>
+            </div>
+            <hr style="border:none;border-top:1px solid var(--border);margin:10px 0 14px;" />
+
+            <div id="pgTabAnswer">
+              <div id="pgAnswerMd" class="md-body text-muted">Submit a prompt to view the natural-language answer.</div>
+              <div id="pgCitationsWrap" class="hidden mt-4">
+                <div class="card-title">Retrieved Sources & Citations</div>
+                <div id="pgCitations" class="row"></div>
+              </div>
+            </div>
+
+            <div id="pgTabDetails" class="hidden">
+              <div id="pgMetaGrid" class="kv-grid"></div>
+              <div class="mt-4">
+                <div class="card-title">Execution Graph Steps</div>
+                <div id="pgGraphSummary" class="text-muted">N/A</div>
+              </div>
+            </div>
+
+            <details class="mt-4">
+              <summary class="text-muted" style="cursor:pointer">View Raw JSON</summary>
+              <div class="between mt-2">
+                <span class="text-muted">Original API Response</span>
+                <button class="btn-ghost btn-sm" onclick="copyText('pgRawJson')">Copy JSON</button>
+              </div>
+              <pre id="pgRawJson" class="mt-2">{}</pre>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- API & INTEGRATION -->
+      <section id="sec-api" class="sec hidden">
+        <h2>API & Integration</h2>
+
+        <!-- Guided Sequence -->
+        <div class="card mb-4">
+          <h3>Guided Integration Sequence</h3>
+          <ul class="step-list">
+            <li id="step-1" class="step-item"><span>1.</span> Select or create a project</li>
+            <li id="step-2" class="step-item"><span>2.</span> Generate a project API key</li>
+            <li id="step-3" class="step-item"><span>3.</span> Test API key authentication</li>
+            <li id="step-4" class="step-item"><span>4.</span> Choose Python, TypeScript, or cURL</li>
+            <li id="step-5" class="step-item"><span>5.</span> Copy an integration example</li>
+            <li id="step-6" class="step-item"><span>6.</span> Send a live inference request</li>
+            <li id="step-7" class="step-item"><span>7.</span> Inspect execution details</li>
+          </ul>
+        </div>
+
+        <!-- API Key Management -->
+        <div class="card mb-4">
+          <h3>API Key Management</h3>
+          <div class="row">
+            <input id="newKeyName" placeholder="Production Backend Key" style="max-width:300px" />
+            <button class="btn" onclick="createApiKey()">Generate API Key</button>
+          </div>
+          <div id="newKeyBanner" class="hidden mt-4 card" style="border-color:var(--green)">
+            <div class="between">
+              <strong>Copy your API key now — it is shown only once:</strong>
+              <button class="btn-ghost btn-sm" onclick="copyText('newKeySecret')">Copy API Key</button>
+            </div>
+            <pre id="newKeySecret" class="mt-2"></pre>
+          </div>
+          <table class="mt-4">
+            <thead><tr><th>Name</th><th>Masked Key</th><th>Project</th><th>Created</th><th>Last Used</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="apiKeyBody"></tbody>
+          </table>
+
+          <div class="mt-4" style="border-top:1px solid var(--border);padding-top:14px;">
+            <h3>Test API Key Connection</h3>
+            <p class="text-muted mb-4">Validates that a NeuroRoute API key authenticates against this project. Note: this verifies NeuroRoute key authentication, not upstream LLM provider availability.</p>
+            <div class="row">
+              <input id="testKeyInput" type="password" placeholder="Paste nr_live_... key to test" style="max-width:380px" />
+              <button class="btn-ghost btn-sm" onclick="toggleSecretInput('testKeyInput', this)">Show</button>
+              <button class="btn" onclick="testApiKey()">Test Connection</button>
+            </div>
+            <div id="testKeyResult" class="hidden alert mt-2"></div>
+          </div>
+        </div>
+
+        <!-- Integration Demo -->
+        <div class="card mb-4">
+          <h3>Integration Demo</h3>
+          <p class="text-muted mb-4">Send a real request through <code>POST /v1/inference</code> using a project API key. Manually entered keys are never saved to browser storage.</p>
+          <div class="grid grid-2">
+            <div>
+              <label class="text-muted">API Key</label>
+              <div class="row">
+                <input id="demoApiKey" type="password" placeholder="Enter nr_live_... API key" style="flex:1" />
+                <button class="btn-ghost btn-sm" onclick="toggleSecretInput('demoApiKey', this)">Show</button>
+                <button id="demoUseSessionKeyBtn" class="btn-ghost btn-sm hidden" onclick="useSessionKeyInDemo()">Use New Key</button>
+              </div>
+              <label class="text-muted mt-2" style="display:block">Endpoint</label>
+              <input id="demoEndpoint" value="/v1/inference" readonly />
+              <label class="text-muted mt-2" style="display:block">Prompt</label>
+              <textarea id="demoPrompt" placeholder="Explain transformer architecture in 3 bullet points."></textarea>
+              <div class="row mt-2">
+                <div style="flex:1"><label class="text-muted">Routing Mode</label><select id="demoMode"><option value="automatic">Automatic</option><option value="manual">Manual</option></select></div>
+                <div style="flex:1"><label class="text-muted">Max Tokens</label><input id="demoMaxTokens" type="number" placeholder="Optional (e.g. 512)" /></div>
+                <div style="flex:1"><label class="text-muted">Max Cost (USD)</label><input id="demoMaxCost" type="number" step="0.01" placeholder="Optional (e.g. 0.05)" /></div>
+              </div>
+              <div class="row mt-4">
+                <button id="demoSendBtn" class="btn" onclick="runIntegrationDemo()">Send Request</button>
+                <button class="btn-ghost" onclick="clearIntegrationDemo()">Clear</button>
+              </div>
+              <div id="demoError" class="alert alert-err hidden"></div>
+            </div>
+
+            <div>
+              <div class="row mb-4">
+                <span id="demoConnBadge" class="badge">Connection: Idle</span>
+                <span id="demoReqBadge" class="badge">Status: Waiting</span>
+              </div>
+              <div id="demoAnswerMd" class="md-body card" style="background:var(--surface-2);min-height:110px;">Response will appear here.</div>
+              <div id="demoMetaGrid" class="kv-grid mt-2"></div>
+              <details class="mt-2">
+                <summary class="text-muted" style="cursor:pointer">Expand Execution Details</summary>
+                <pre id="demoRawJson" class="mt-2">{}</pre>
+              </details>
+            </div>
+          </div>
+        </div>
+
+        <!-- Code Examples -->
+        <div class="card">
+          <div class="between">
+            <h3>Integration Code Examples</h3>
+            <button class="btn-ghost btn-sm" onclick="copyActiveCode()">Copy Code</button>
+          </div>
+          <div class="tabs">
+            <button id="codeTab-python" class="tab-btn active" onclick="switchCodeTab('python')">Python</button>
+            <button id="codeTab-typescript" class="tab-btn" onclick="switchCodeTab('typescript')">TypeScript</button>
+            <button id="codeTab-curl" class="tab-btn" onclick="switchCodeTab('curl')">cURL</button>
+          </div>
+          <p class="text-muted mb-4">Endpoint: <code>POST /v1/inference</code> • Auth Header: <code>X-API-Key: YOUR_API_KEY</code> or <code>Authorization: Bearer YOUR_API_KEY</code></p>
+          <pre id="codeExampleBody"></pre>
+          <details class="mt-2">
+            <summary class="text-muted" style="cursor:pointer">Example JSON Response</summary>
+            <pre class="mt-2">{
+  "request_id": "req_a1b2c3d4",
+  "status": "completed",
+  "output": "Transformers use self-attention...",
+  "model": { "identifier": "neuroroute-small-local", "provider": "local", "category": "small" },
+  "analysis": { "task_category": "general_qa", "complexity_score": 2.1 },
+  "usage": { "prompt_tokens": 12, "completion_tokens": 48, "total_tokens": 60, "estimated_cost_usd": 0.000011, "latency_ms": 14.2 }
+}</pre>
+          </details>
+        </div>
+      </section>
+
+      <!-- MODEL REGISTRY -->
+      <section id="sec-models" class="sec hidden">
+        <h2>Model Registry</h2>
+        <div class="card">
+          <table><thead><tr><th>Model</th><th>Provider</th><th>Category</th><th>Context</th><th>Est. Latency</th><th>Health</th><th>Status</th></tr></thead><tbody id="modelsBody"></tbody></table>
+        </div>
+      </section>
+
+      <!-- ROUTING STUDIO -->
+      <section id="sec-routing" class="sec hidden">
+        <h2>Routing Studio</h2>
+        <div class="card">
+          <div class="grid grid-2">
+            <div><label class="text-muted">Policy Name</label><input id="polName" value="Balanced Adaptive Policy" /></div>
+            <div><label class="text-muted">Mode</label><select id="polMode"><option value="automatic">Automatic</option><option value="manual">Manual</option></select></div>
+            <div><label class="text-muted">Max Cost (USD)</label><input id="polCost" type="number" step="0.01" value="0.25" /></div>
+            <div><label class="text-muted">Escalation Threshold (0-1)</label><input id="polEsc" type="number" step="0.05" value="0.65" /></div>
+          </div>
+          <button class="btn mt-4" onclick="savePolicy()">Save & Activate Policy</button>
+          <div id="policyStatus" class="text-muted mt-2"></div>
+        </div>
+      </section>
+
+      <!-- EXECUTION GRAPH -->
+      <section id="sec-graph" class="sec hidden">
+        <h2>Execution Graph</h2>
+        <div class="card">
+          <div class="row mb-4">
+            <select id="graphExecSelect" onchange="loadGraph()" style="max-width:420px"></select>
+            <button class="btn-ghost" onclick="loadGraph()">Refresh</button>
+          </div>
+          <svg id="dagSvg" class="dag"></svg>
+        </div>
+      </section>
+
+      <!-- KNOWLEDGE & RAG -->
+      <section id="sec-knowledge" class="sec hidden">
+        <h2>Knowledge & RAG</h2>
+        <div class="card mb-4">
+          <div class="tabs">
+            <button id="kbTabTextBtn" class="tab-btn active" onclick="switchKbTab('text')">Add Long Text</button>
+            <button id="kbTabUploadBtn" class="tab-btn" onclick="switchKbTab('upload')">Upload Documents</button>
+          </div>
+
+          <!-- Add / Edit Long Text -->
+          <div id="kbTabText">
+            <input type="hidden" id="kbEditDocId" value="" />
+            <div class="grid grid-2">
+              <div>
+                <label class="text-muted">Title *</label>
+                <input id="kbTextTitle" placeholder="e.g., Production Incident Runbook" />
+              </div>
+              <div>
+                <label class="text-muted">Description (optional)</label>
+                <input id="kbTextDesc" placeholder="Short summary of this knowledge entry" />
+              </div>
+            </div>
+            <label class="text-muted mt-2" style="display:block">Knowledge Content *</label>
+            <textarea id="kbTextBody" style="min-height:180px" placeholder="Paste documentation, policies, FAQs, or technical specifications..." oninput="updateKbCounts()"></textarea>
+            <div class="between mt-2">
+              <span id="kbCounts" class="text-muted">0 characters • 0 words (max 250,000 chars)</span>
+              <div class="row">
+                <button class="btn-ghost" onclick="resetKbTextForm()">Cancel</button>
+                <button id="kbSaveTextBtn" class="btn" onclick="saveLongText()">Save Knowledge</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Upload Documents -->
+          <div id="kbTabUpload" class="hidden">
+            <div class="row mb-4">
+              <input id="ksName" placeholder="New knowledge source name" style="max-width:260px" />
+              <button class="btn-ghost" onclick="createKnowledgeSource()">Create Source</button>
+            </div>
+            <div class="row">
+              <select id="kbSourceSelect" style="max-width:280px"></select>
+              <input id="kbFileInput" type="file" accept=".txt,.md,.pdf,.docx,.json,.csv" style="max-width:300px" />
+              <button class="btn" onclick="uploadKnowledgeFile()">Upload Document</button>
+            </div>
+          </div>
+          <div id="kbFeedback" class="hidden alert mt-2"></div>
+        </div>
+
+        <div class="card">
+          <h3>Indexed Knowledge Entries</h3>
+          <table>
+            <thead><tr><th>Title</th><th>Source</th><th>Words / Chunks</th><th>Status</th><th>Updated</th><th>Actions</th></tr></thead>
+            <tbody id="kbDocsBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TOOLS -->
+      <section id="sec-tools" class="sec hidden">
+        <h2>Tools & Integrations</h2>
+        <div class="card"><table><thead><tr><th>Tool</th><th>Type</th><th>Timeout</th><th>Description</th></tr></thead><tbody id="toolsBody"></tbody></table></div>
+      </section>
+
+      <!-- EVALUATIONS -->
+      <section id="sec-evaluations" class="sec hidden">
+        <h2>Evaluations</h2>
+        <div class="card"><table><thead><tr><th>Execution</th><th>Overall</th><th>Verification</th><th>Strictness</th><th>Passed</th></tr></thead><tbody id="evalBody"></tbody></table></div>
+      </section>
+
+      <!-- ANALYTICS -->
+      <section id="sec-analytics" class="sec hidden">
+        <h2>Analytics</h2>
+        <div class="grid grid-2">
+          <div class="card"><h3>Latency Percentiles</h3><pre id="anaLat">Loading...</pre></div>
+          <div class="card"><h3>Model Distribution</h3><pre id="anaModels">Loading...</pre></div>
+        </div>
+      </section>
+
+      <!-- LOGS & TRACES -->
+      <section id="sec-logs" class="sec hidden">
+        <h2>Logs & Traces</h2>
+        <div class="card"><table><thead><tr><th>Request ID</th><th>Task</th><th>Complexity</th><th>Provider</th><th>Tokens</th><th>Cost</th><th>Status</th></tr></thead><tbody id="logsBody"></tbody></table></div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="sec-settings" class="sec hidden">
+        <h2>Organization & Project Settings</h2>
+        <div class="card">
+          <div class="row">
+            <input id="newProjName" placeholder="New project name" style="max-width:260px" />
+            <button class="btn" onclick="createProject()">Create Project</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+let state = {
+  token: localStorage.getItem('nr_token') || '',
+  authMode: 'login',
+  orgs: [], projects: [], orgId: '', projId: '',
+  sessionKeys: {}, // In-memory only for keys generated in current session
+  lastGeneratedSecret: '',
+  activeCodeTab: 'python',
+  pgAnswerRawText: '',
+  kbDocs: [],
+  stepsDone: {}
+};
+
+function esc(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function renderMarkdown(md) {
+  if (!md) return '<span class="text-muted">N/A</span>';
+  let text = esc(md);
+  // Fenced code blocks
+  text = text.replace(/```([\w-]*)\n([\s\S]*?)```/g, (_, lang, code) => `<pre><code>${code.trim()}</code></pre>`);
+  // Headings
+  text = text.replace(/^### (.+)$/gm, '<h3>$1</h3>').replace(/^## (.+)$/gm, '<h2>$1</h2>').replace(/^# (.+)$/gm, '<h1>$1</h1>');
+  // Bold & inline code
+  text = text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`([^`]+)`/g, '<code>$1</code>');
+  // Markdown tables
+  text = text.replace(/((?:\|.+\|\n)+)/g, (block) => {
+    const rows = block.trim().split('\n').filter(r => !/^\|[\s\-:|]+\|$/.test(r));
+    if (!rows.length) return block;
+    const htmlRows = rows.map((r, i) => {
+      const cells = r.split('|').slice(1, -1).map(c => i === 0 ? `<th>${c.trim()}</th>` : `<td>${c.trim()}</td>`).join('');
+      return `<tr>${cells}</tr>`;
+    }).join('');
+    return `<table>${htmlRows}</table>`;
+  });
+  // Bullet lists
+  text = text.replace(/(?:^|\n)((?:[-*] .+(?:\n|$))+)/g, (m, grp) => {
+    const items = grp.trim().split('\n').map(l => `<li>${l.replace(/^[-*] /, '')}</li>`).join('');
+    return `<ul>${items}</ul>`;
+  });
+  // Paragraphs
+  return text.split(/\n{2,}/).map(p => (/^<(h\d|ul|pre|table)/.test(p.trim()) ? p : `<p>${p.replace(/\n/g, '<br/>')}</p>`)).join('');
+}
+
+function markStep(num) {
+  state.stepsDone[num] = true;
+  const el = document.getElementById('step-' + num);
+  if (el) { el.classList.add('done'); el.querySelector('span').textContent = '✓'; }
+}
+
+function toggleTheme() {
+  const html = document.documentElement;
+  const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  html.setAttribute('data-theme', next);
+  localStorage.setItem('nr_theme', next);
+}
+if (localStorage.getItem('nr_theme')) document.documentElement.setAttribute('data-theme', localStorage.getItem('nr_theme'));
+
+function setAuthMode(m) {
+  state.authMode = m;
+  document.getElementById('authNameWrap').classList.toggle('hidden', m !== 'register');
+}
+
+function toggleSecretInput(id, btn) {
+  const inp = document.getElementById(id);
+  const isPass = inp.type === 'password';
+  inp.type = isPass ? 'text' : 'password';
+  btn.textContent = isPass ? 'Hide' : 'Show';
+}
+
+function copyText(elId) {
+  const val = elId === 'pgAnswerRaw' ? state.pgAnswerRawText : (document.getElementById(elId)?.textContent || '');
+  if (navigator.clipboard && val) navigator.clipboard.writeText(val);
+}
+
+async function api(path, opts = {}) {
+  const headers = { ...(opts.headers || {}) };
+  if (!(opts.body instanceof FormData)) headers['Content-Type'] = 'application/json';
+  if (state.token) headers['Authorization'] = 'Bearer ' + state.token;
+  const res = await fetch(path, { ...opts, headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const msg = data?.error?.message || data?.detail || ('HTTP ' + res.status);
+    const err = new Error(msg);
+    err.status = res.status;
+    err.payload = data;
+    throw err;
+  }
+  return data;
+}
+
+async function submitAuth() {
+  const email = document.getElementById('authEmail').value;
+  const password = document.getElementById('authPassword').value;
+  document.getElementById('authError').textContent = '';
+  try {
+    const data = state.authMode === 'register'
+      ? await api('/v1/auth/register', { method: 'POST', body: JSON.stringify({ email, password, full_name: document.getElementById('authName').value || 'Developer', organization_name: document.getElementById('authOrg').value || undefined }) })
+      : await api('/v1/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) });
+    state.token = data.access_token;
+    localStorage.setItem('nr_token', state.token);
+    await bootstrap();
+  } catch (e) {
+    document.getElementById('authError').textContent = e.message;
+  }
+}
+
+function logout() {
+  state.token = '';
+  state.sessionKeys = {};
+  state.lastGeneratedSecret = '';
+  localStorage.removeItem('nr_token');
+  document.getElementById('appView').classList.add('hidden');
+  document.getElementById('authView').classList.remove('hidden');
+}
+
+async function bootstrap() {
+  try {
+    const me = await api('/v1/auth/me');
+    document.getElementById('userBadge').textContent = me.user.email;
+    state.orgs = me.organizations;
+    const orgSel = document.getElementById('orgSelect');
+    orgSel.innerHTML = state.orgs.map(o => `<option value="${o.id}">${esc(o.name)}</option>`).join('');
+    state.orgId = state.orgs[0]?.id || '';
+    await loadProjects();
+    document.getElementById('authView').classList.add('hidden');
+    document.getElementById('appView').classList.remove('hidden');
+    renderCodeExamples();
+    await refreshCurrent();
+  } catch {
+    logout();
+  }
+}
+
+async function loadProjects() {
+  if (!state.orgId) return;
+  const res = await api(`/v1/projects?organization_id=${state.orgId}`);
+  state.projects = res.items;
+  const pSel = document.getElementById('projSelect');
+  pSel.innerHTML = state.projects.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  state.projId = state.projects[0]?.id || '';
+  if (state.projId) markStep(1);
+}
+
+async function onOrgChange() { state.orgId = document.getElementById('orgSelect').value; await loadProjects(); await refreshCurrent(); }
+async function onProjChange() { state.projId = document.getElementById('projSelect').value; if (state.projId) markStep(1); await refreshCurrent(); }
+
+function nav(sec, el) {
+  document.querySelectorAll('.sec').forEach(s => s.classList.add('hidden'));
+  document.getElementById('sec-' + sec).classList.remove('hidden');
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  if (el) el.classList.add('active');
+  refreshCurrent();
+}
+
+async function refreshCurrent() {
+  if (!state.orgId || !state.projId) return;
+  const ov = await api(`/v1/analytics/overview?organization_id=${state.orgId}&project_id=${state.projId}`);
+  document.getElementById('overviewEmpty').classList.toggle('hidden', ov.total_requests > 0);
+  document.getElementById('kpiTotal').textContent = ov.total_requests;
+  document.getElementById('kpiLat').textContent = ov.average_latency_ms + ' ms';
+  document.getElementById('kpiCost').textContent = '$' + Number(ov.estimated_cost_usd).toFixed(5);
+  document.getElementById('kpiEsc').textContent = Math.round(ov.escalation_rate * 100) + '%';
+
+  const execs = await api(`/v1/executions?organization_id=${state.orgId}&project_id=${state.projId}`);
+  document.getElementById('recentExecBody').innerHTML = execs.items.map(e => `<tr><td>${esc(e.request_id)}</td><td>${esc(e.task_category||'-')}</td><td>${e.complexity_score??'-'}</td><td>${esc(e.model_display_name||e.selected_provider)}</td><td>${e.total_latency_ms} ms</td><td><span class="badge badge-ok">${esc(e.status)}</span></td></tr>`).join('');
+  document.getElementById('graphExecSelect').innerHTML = execs.items.map(e => `<option value="${e.id}">${esc(e.request_id)} (${esc(e.model_identifier||e.selected_provider)})</option>`).join('');
+
+  const keys = await api(`/v1/api-keys?organization_id=${state.orgId}&project_id=${state.projId}`);
+  document.getElementById('apiKeyBody').innerHTML = keys.items.map(k => {
+    const sessSecret = state.sessionKeys[k.id];
+    const testBtn = sessSecret ? `<button class="btn-ghost btn-sm" onclick="quickTestKey('${k.id}')">Test Connection</button>` : '';
+    const copyBtn = sessSecret ? `<button class="btn-ghost btn-sm" onclick="navigator.clipboard?.writeText('${sessSecret}')">Copy Key</button>` : '';
+    const revBtn = k.revoked_at ? '' : `<button class="btn-ghost btn-sm" onclick="revokeKey('${k.id}')">Revoke</button>`;
+    return `<tr><td>${esc(k.name)}</td><td><code>${esc(k.key_prefix)}...</code></td><td>${esc(k.project_name||k.project_id)}</td><td>${esc((k.created_at||'').slice(0,10))}</td><td>${esc(k.last_used_at?k.last_used_at.slice(0,19).replace('T',' '):'Never')}</td><td>${k.revoked_at?'<span class="badge badge-err">Revoked</span>':'<span class="badge badge-ok">Active</span>'}</td><td class="row">${copyBtn}${testBtn}${revBtn}</td></tr>`;
+  }).join('');
+
+  const models = await api(`/v1/models?organization_id=${state.orgId}`);
+  document.getElementById('modelsBody').innerHTML = models.items.map(m => `<tr><td>${esc(m.display_name)}</td><td>${esc(m.provider)}</td><td>${esc(m.category)}</td><td>${m.context_window}</td><td>${m.estimated_latency_ms} ms</td><td>${esc(m.health_status)}</td><td>${m.is_enabled?'Enabled':'Disabled'}</td></tr>`).join('');
+
+  const [ks, docs] = await Promise.all([
+    api(`/v1/knowledge/sources?organization_id=${state.orgId}&project_id=${state.projId}`),
+    api(`/v1/knowledge/documents?organization_id=${state.orgId}&project_id=${state.projId}`),
+  ]);
+  state.kbDocs = docs.items || [];
+  document.getElementById('kbSourceSelect').innerHTML = ks.items.length
+    ? ks.items.map(s => `<option value="${s.id}">${esc(s.name)} (${s.document_count})</option>`).join('')
+    : '<option value="">Create a source first</option>';
+  document.getElementById('kbDocsBody').innerHTML = state.kbDocs.length
+    ? state.kbDocs.map(d => {
+        const badgeCls = d.status === 'completed' ? 'badge-ok' : (d.status === 'failed' ? 'badge-err' : 'badge-warn');
+        const editBtn = d.raw_text ? `<button class="btn-ghost btn-sm" onclick="editKbDoc('${d.id}')">Edit</button>` : '';
+        const reprocBtn = d.raw_text ? `<button class="btn-ghost btn-sm" onclick="reprocessKbDoc('${d.id}')">Reprocess</button>` : '';
+        return `<tr><td><strong>${esc(d.title)}</strong>${d.description?`<div class="text-muted">${esc(d.description)}</div>`:''}</td><td>${esc(d.source_name)}</td><td>${d.word_count||0} words / ${d.chunk_count||0} chunks</td><td><span class="badge ${badgeCls}">${esc(d.status)}</span></td><td>${esc((d.updated_at||d.created_at||'').slice(0,19).replace('T',' '))}</td><td class="row">${editBtn}${reprocBtn}<button class="btn-ghost btn-sm" onclick="deleteKbDoc('${d.id}')">Delete</button></td></tr>`;
+      }).join('')
+    : '<tr><td colspan="6" class="text-muted">No knowledge entries yet. Add long text or upload a document above.</td></tr>';
+
+  const tools = await api('/v1/tools');
+  document.getElementById('toolsBody').innerHTML = tools.items.map(t => `<tr><td>${esc(t.name)}</td><td>${esc(t.tool_type)}</td><td>${t.timeout_seconds}s</td><td>${esc(t.description)}</td></tr>`).join('');
+
+  const evals = await api(`/v1/evaluations?organization_id=${state.orgId}&project_id=${state.projId}`);
+  document.getElementById('evalBody').innerHTML = evals.items.map(v => `<tr><td>${esc(v.execution_id)}</td><td>${v.overall_score}</td><td>${v.verification_score??'N/A'}</td><td>${esc(v.strictness)}</td><td>${v.passed?'Yes':'No'}</td></tr>`).join('');
+
+  const [lat, mod, logs] = await Promise.all([
+    api(`/v1/analytics/latency?organization_id=${state.orgId}&project_id=${state.projId}`),
+    api(`/v1/analytics/models?organization_id=${state.orgId}&project_id=${state.projId}`),
+    api(`/v1/logs?organization_id=${state.orgId}&project_id=${state.projId}`),
+  ]);
+  document.getElementById('anaLat').textContent = JSON.stringify(lat, null, 2);
+  document.getElementById('anaModels').textContent = JSON.stringify(mod.items, null, 2);
+  document.getElementById('logsBody').innerHTML = logs.items.map(l => `<tr><td>${esc(l.request_id)}</td><td>${esc(l.task_category||'-')}</td><td>${l.complexity_score??'-'}</td><td>${esc(l.selected_provider||'-')}</td><td>${l.total_tokens||0}</td><td>$${Number(l.estimated_cost_usd||0).toFixed(5)}</td><td>${esc(l.status)}</td></tr>`).join('');
+  if (execs.items.length) await loadGraph();
+}
+
+// PLAYGROUND
+function switchPgTab(tab) {
+  document.getElementById('pgTabAnswer').classList.toggle('hidden', tab !== 'answer');
+  document.getElementById('pgTabDetails').classList.toggle('hidden', tab !== 'details');
+  document.getElementById('pgTabAnswerBtn').classList.toggle('active', tab === 'answer');
+  document.getElementById('pgTabDetailsBtn').classList.toggle('active', tab === 'details');
+}
+
+function clearPlayground() {
+  document.getElementById('pgPrompt').value = '';
+  state.pgAnswerRawText = '';
+  document.getElementById('pgAnswerMd').innerHTML = '<span class="text-muted">Submit a prompt to view the natural-language answer.</span>';
+  document.getElementById('pgCitationsWrap').classList.add('hidden');
+  document.getElementById('pgMetaGrid').innerHTML = '';
+  document.getElementById('pgGraphSummary').textContent = 'N/A';
+  document.getElementById('pgRawJson').textContent = '{}';
+  document.getElementById('pgError').classList.add('hidden');
+}
+
+function renderPgResult(res) {
+  state.pgAnswerRawText = res.output || '';
+  document.getElementById('pgAnswerMd').innerHTML = renderMarkdown(res.output || 'No output returned.');
+  const cites = res.citations || [];
+  document.getElementById('pgCitationsWrap').classList.toggle('hidden', !cites.length);
+  document.getElementById('pgCitations').innerHTML = cites.map(c => `<span class="badge">${esc(c.filename)} #${c.chunk_index} (score ${c.score})</span>`).join('');
+
+  const u = res.usage || {};
+  const m = res.model || {};
+  const a = res.analysis || {};
+  const v = res.verification;
+  const kvs = [
+    ['Request ID', res.request_id || 'N/A'],
+    ['Task Type', a.task_category || 'N/A'],
+    ['Complexity Score', a.complexity_score != null ? `${a.complexity_score} / 10 (${a.complexity_band||'N/A'})` : 'N/A'],
+    ['Selected Model', m.display_name || m.identifier || 'N/A'],
+    ['Provider', m.provider || 'N/A'],
+    ['RAG Decision', res.rag_decision ? `${res.rag_decision.used ? 'Used' : 'Skipped'} (${res.rag_decision.mode})` : (a.requires_rag ? 'Used' : 'Skipped')],
+    ['RAG Reason', res.rag_decision?.reason || 'N/A'],
+    ['Verification', v ? `${v.passed ? 'Passed' : 'Failed'} (${v.overall_score})` : 'Not Run'],
+    ['Escalation', res.escalated ? `Yes (${res.escalation_reason||''})` : 'No'],
+    ['Input / Output Tokens', `${u.prompt_tokens ?? 'N/A'} / ${u.completion_tokens ?? 'N/A'}`],
+    ['Total Tokens', u.total_tokens ?? 'N/A'],
+    ['Latency', u.latency_ms != null ? `${u.latency_ms} ms` : 'N/A'],
+    ['Estimated Cost', u.estimated_cost_usd != null ? `$${Number(u.estimated_cost_usd).toFixed(6)}` : 'N/A'],
+  ];
+  document.getElementById('pgMetaGrid').innerHTML = kvs.map(([k, val]) => `<div class="kv"><div class="kv-label">${esc(k)}</div><div class="kv-val">${esc(val)}</div></div>`).join('');
+  const nodes = (res.graph && res.graph.nodes) || [];
+  document.getElementById('pgGraphSummary').innerHTML = nodes.length
+    ? nodes.map(n => `<span class="badge ${n.status==='completed'?'badge-ok':(n.status==='skipped'?'badge-warn':'badge-err')}">${esc(n.label)} (${n.latency_ms}ms)</span>`).join(' → ')
+    : 'N/A';
+  document.getElementById('pgRawJson').textContent = JSON.stringify(res, null, 2);
+}
+
+async function runPlayground() {
+  const prompt = document.getElementById('pgPrompt').value.trim();
+  const errEl = document.getElementById('pgError');
+  errEl.classList.add('hidden');
+  if (!prompt) { errEl.textContent = 'Please enter a prompt.'; errEl.classList.remove('hidden'); return; }
+
+  const body = {
+    prompt,
+    routing_mode: document.getElementById('pgMode').value,
+    model_category: document.getElementById('pgCat').value || undefined,
+    rag_enabled: (v => v === 'true' ? true : (v === 'false' ? false : undefined))(document.getElementById('pgRag').value),
+    tools_enabled: document.getElementById('pgTools').checked,
+    verification_enabled: document.getElementById('pgVerif').checked,
+  };
+  const btn = document.getElementById('pgRunBtn');
+  btn.disabled = true; btn.textContent = 'Running...';
+  document.getElementById('pgAnswerMd').innerHTML = '<span class="text-muted">Running adaptive inference...</span>';
+
+  try {
+    if (document.getElementById('pgStream').checked) {
+      const resp = await fetch('/v1/inference/stream', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + state.token, 'X-Organization-ID': state.orgId, 'X-Project-ID': state.projId },
+        body: JSON.stringify(body),
+      });
+      if (!resp.ok) throw new Error('Streaming failed with HTTP ' + resp.status);
+      const reader = resp.body.getReader();
+      const dec = new TextDecoder();
+      let buf = '', acc = '', meta = null;
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        const parts = buf.split('\n\n');
+        buf = parts.pop() || '';
+        for (const block of parts) {
+          const ev = (block.match(/^event:\s*(.+)$/m) || [])[1];
+          const dt = (block.match(/^data:\s*(.+)$/m) || [])[1];
+          if (!dt) continue;
+          const parsed = JSON.parse(dt);
+          if (ev === 'delta') {
+            acc += parsed.delta || '';
+            state.pgAnswerRawText = acc;
+            document.getElementById('pgAnswerMd').innerHTML = renderMarkdown(acc);
+          } else if (ev === 'done') {
+            meta = parsed;
+          }
+        }
+      }
+      if (meta) renderPgResult({ ...meta, output: acc, citations: [], escalated: false, graph: { nodes: [] } });
+    } else {
+      const res = await api('/v1/inference', { method: 'POST', headers: { 'X-Organization-ID': state.orgId, 'X-Project-ID': state.projId }, body: JSON.stringify(body) });
+      renderPgResult(res);
+    }
+    await refreshCurrent();
+  } catch (e) {
+    errEl.innerHTML = `<strong>Inference Error:</strong> ${esc(e.message)}`;
+    errEl.classList.remove('hidden');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Run Adaptive Inference';
+  }
+}
+
+// API KEYS & INTEGRATION DEMO
+async function createApiKey() {
+  const name = document.getElementById('newKeyName').value || 'API Key';
+  const res = await api('/v1/api-keys', { method: 'POST', body: JSON.stringify({ organization_id: state.orgId, project_id: state.projId, name }) });
+  state.sessionKeys[res.id] = res.secret_key;
+  state.lastGeneratedSecret = res.secret_key;
+  document.getElementById('newKeySecret').textContent = res.secret_key;
+  document.getElementById('newKeyBanner').classList.remove('hidden');
+  document.getElementById('demoUseSessionKeyBtn').classList.remove('hidden');
+  markStep(2);
+  await refreshCurrent();
+}
+
+async function revokeKey(id) {
+  await api(`/v1/api-keys/${id}`, { method: 'DELETE' });
+  delete state.sessionKeys[id];
+  await refreshCurrent();
+}
+
+function quickTestKey(id) {
+  document.getElementById('testKeyInput').value = state.sessionKeys[id] || '';
+  testApiKey();
+}
+
+async function testApiKey() {
+  const key = document.getElementById('testKeyInput').value.trim();
+  const box = document.getElementById('testKeyResult');
+  box.className = 'alert mt-2';
+  if (!key) { box.textContent = 'Enter an API key to test.'; box.classList.add('alert-err'); return; }
+  try {
+    const res = await api('/v1/api-keys/test', { method: 'POST', body: JSON.stringify({ api_key: key, project_id: state.projId }) });
+    box.classList.remove('hidden');
+    if (res.success) {
+      box.classList.add('alert-ok');
+      box.innerHTML = `<strong>${esc(res.status.toUpperCase())}:</strong> ${esc(res.message)} (Project: ${esc(res.project)}, Remaining rate limit: ${res.rate_limit_remaining}/min)`;
+      markStep(3);
+    } else {
+      box.classList.add('alert-err');
+      box.innerHTML = `<strong>${esc((res.status||'invalid').toUpperCase())}:</strong> ${esc(res.message)}`;
+    }
+  } catch (e) {
+    box.classList.remove('hidden'); box.classList.add('alert-err');
+    box.textContent = 'Service Unavailable: ' + e.message;
+  }
+}
+
+function useSessionKeyInDemo() {
+  if (state.lastGeneratedSecret) document.getElementById('demoApiKey').value = state.lastGeneratedSecret;
+}
+
+function clearIntegrationDemo() {
+  document.getElementById('demoPrompt').value = '';
+  document.getElementById('demoError').classList.add('hidden');
+  document.getElementById('demoConnBadge').textContent = 'Connection: Idle';
+  document.getElementById('demoReqBadge').textContent = 'Status: Waiting';
+  document.getElementById('demoAnswerMd').textContent = 'Response will appear here.';
+  document.getElementById('demoMetaGrid').innerHTML = '';
+  document.getElementById('demoRawJson').textContent = '{}';
+}
+
+async function runIntegrationDemo() {
+  const apiKey = document.getElementById('demoApiKey').value.trim();
+  const prompt = document.getElementById('demoPrompt').value.trim();
+  const errEl = document.getElementById('demoError');
+  errEl.classList.add('hidden');
+  if (!apiKey) { errEl.textContent = 'Please enter a valid NeuroRoute API key.'; errEl.classList.remove('hidden'); return; }
+  if (!prompt) { errEl.textContent = 'Please enter a prompt.'; errEl.classList.remove('hidden'); return; }
+
+  const body = { prompt, routing_mode: document.getElementById('demoMode').value };
+  const mt = document.getElementById('demoMaxTokens').value;
+  const mc = document.getElementById('demoMaxCost').value;
+  if (mt) body.max_tokens = Number(mt);
+  if (mc) body.max_cost_usd = Number(mc);
+
+  const btn = document.getElementById('demoSendBtn');
+  btn.disabled = true; btn.textContent = 'Sending...';
+  document.getElementById('demoConnBadge').textContent = 'Connection: Authenticating...';
+
+  try {
+    const res = await fetch('/v1/inference', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-API-Key': apiKey },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      document.getElementById('demoConnBadge').textContent = res.status === 401 ? 'Connection: Unauthorized' : 'Connection: Connected';
+      document.getElementById('demoReqBadge').textContent = 'Status: Failed (' + res.status + ')';
+      throw new Error(data?.error?.message || data?.detail || ('HTTP ' + res.status));
+    }
+    document.getElementById('demoConnBadge').textContent = 'Connection: Authenticated';
+    document.getElementById('demoReqBadge').textContent = 'Status: ' + (data.status || 'completed');
+    document.getElementById('demoAnswerMd').innerHTML = renderMarkdown(data.output || '');
+    const u = data.usage || {}, m = data.model || {}, a = data.analysis || {};
+    document.getElementById('demoMetaGrid').innerHTML = [
+      ['Request ID', data.request_id || 'N/A'],
+      ['Model', m.display_name || m.identifier || 'N/A'],
+      ['Provider', m.provider || 'N/A'],
+      ['Complexity', a.complexity_score ?? 'N/A'],
+      ['Latency', u.latency_ms != null ? `${u.latency_ms} ms` : 'N/A'],
+      ['Tokens', u.total_tokens ?? 'N/A'],
+      ['Est. Cost', u.estimated_cost_usd != null ? `$${Number(u.estimated_cost_usd).toFixed(6)}` : 'N/A'],
+    ].map(([k, v]) => `<div class="kv"><div class="kv-label">${esc(k)}</div><div class="kv-val">${esc(v)}</div></div>`).join('');
+    document.getElementById('demoRawJson').textContent = JSON.stringify(data, null, 2);
+    markStep(6); markStep(7);
+    await refreshCurrent();
+  } catch (e) {
+    errEl.textContent = e.message;
+    errEl.classList.remove('hidden');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Send Request';
+  }
+}
+
+function switchCodeTab(tab) {
+  state.activeCodeTab = tab;
+  ['python', 'typescript', 'curl'].forEach(t => document.getElementById('codeTab-' + t).classList.toggle('active', t === tab));
+  markStep(4);
+  renderCodeExamples();
+}
+
+function renderCodeExamples() {
+  const origin = window.location.origin;
+  const examples = {
+    python: `import os\nfrom neuroroute import NeuroRoute\n\nclient = NeuroRoute(\n    api_key=os.environ["NEUROROUTE_API_KEY"],\n    base_url="${origin}"\n)\n\nresponse = client.generate(\n    prompt="Explain transformer architecture"\n)\nprint(response.output)`,
+    typescript: `import { NeuroRoute } from "@neuroroute/sdk";\n\nconst client = new NeuroRoute({\n  apiKey: process.env.NEUROROUTE_API_KEY!,\n  baseUrl: "${origin}",\n});\n\nconst response = await client.generate({\n  prompt: "Explain transformer architecture",\n});\nconsole.log(response.output);`,
+    curl: `curl -X POST "${origin}/v1/inference" \\\n  -H "Authorization: Bearer YOUR_API_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{"prompt": "Explain transformer architecture"}'`
+  };
+  document.getElementById('codeExampleBody').textContent = examples[state.activeCodeTab];
+}
+
+function copyActiveCode() {
+  copyText('codeExampleBody');
+  markStep(5);
+}
+
+// KNOWLEDGE BASE
+function switchKbTab(tab) {
+  document.getElementById('kbTabText').classList.toggle('hidden', tab !== 'text');
+  document.getElementById('kbTabUpload').classList.toggle('hidden', tab !== 'upload');
+  document.getElementById('kbTabTextBtn').classList.toggle('active', tab === 'text');
+  document.getElementById('kbTabUploadBtn').classList.toggle('active', tab === 'upload');
+}
+
+function updateKbCounts() {
+  const txt = document.getElementById('kbTextBody').value || '';
+  const words = txt.trim() ? txt.trim().split(/\s+/).length : 0;
+  document.getElementById('kbCounts').textContent = `${txt.length.toLocaleString()} characters • ${words.toLocaleString()} words (max 250,000 chars)`;
+}
+
+function resetKbTextForm() {
+  document.getElementById('kbEditDocId').value = '';
+  document.getElementById('kbTextTitle').value = '';
+  document.getElementById('kbTextDesc').value = '';
+  document.getElementById('kbTextBody').value = '';
+  document.getElementById('kbSaveTextBtn').textContent = 'Save Knowledge';
+  updateKbCounts();
+}
+
+function showKbFeedback(msg, isErr) {
+  const el = document.getElementById('kbFeedback');
+  el.className = 'alert mt-2 ' + (isErr ? 'alert-err' : 'alert-ok');
+  el.textContent = msg;
+}
+
+async function saveLongText() {
+  const docId = document.getElementById('kbEditDocId').value;
+  const title = document.getElementById('kbTextTitle').value.trim();
+  const description = document.getElementById('kbTextDesc').value.trim();
+  const text = document.getElementById('kbTextBody').value.trim();
+  if (!title || !text) { showKbFeedback('Both Title and Knowledge Content are required.', true); return; }
+  if (text.length > 250000) { showKbFeedback('Content exceeds 250,000 character limit.', true); return; }
+
+  const btn = document.getElementById('kbSaveTextBtn');
+  btn.disabled = true; btn.textContent = 'Processing...';
+  try {
+    if (docId) {
+      await api(`/v1/knowledge/documents/${docId}`, { method: 'PATCH', body: JSON.stringify({ title, description, text }) });
+      showKbFeedback('Knowledge entry updated and re-indexed.', false);
+    } else {
+      await api('/v1/knowledge/text', { method: 'POST', body: JSON.stringify({ organization_id: state.orgId, project_id: state.projId, title, description, text }) });
+      showKbFeedback('Knowledge entry chunked, embedded, and indexed.', false);
+    }
+    resetKbTextForm();
+    await refreshCurrent();
+  } catch (e) {
+    showKbFeedback(e.message, true);
+  } finally {
+    btn.disabled = false; btn.textContent = document.getElementById('kbEditDocId').value ? 'Update Knowledge' : 'Save Knowledge';
+  }
+}
+
+function editKbDoc(id) {
+  const doc = state.kbDocs.find(d => d.id === id);
+  if (!doc) return;
+  switchKbTab('text');
+  document.getElementById('kbEditDocId').value = doc.id;
+  document.getElementById('kbTextTitle').value = doc.title || '';
+  document.getElementById('kbTextDesc').value = doc.description || '';
+  document.getElementById('kbTextBody').value = doc.raw_text || '';
+  document.getElementById('kbSaveTextBtn').textContent = 'Update Knowledge';
+  updateKbCounts();
+}
+
+async function reprocessKbDoc(id) {
+  try {
+    await api(`/v1/knowledge/documents/${id}/reprocess`, { method: 'POST' });
+    showKbFeedback('Knowledge entry reprocessed successfully.', false);
+    await refreshCurrent();
+  } catch (e) { showKbFeedback(e.message, true); }
+}
+
+async function deleteKbDoc(id) {
+  try {
+    await api(`/v1/knowledge/documents/${id}`, { method: 'DELETE' });
+    showKbFeedback('Knowledge entry and its embeddings removed.', false);
+    await refreshCurrent();
+  } catch (e) { showKbFeedback(e.message, true); }
+}
+
+async function createKnowledgeSource() {
+  try {
+    await api('/v1/knowledge/sources', { method: 'POST', body: JSON.stringify({ organization_id: state.orgId, project_id: state.projId, name: document.getElementById('ksName').value || 'Default KB' }) });
+    document.getElementById('ksName').value = '';
+    await refreshCurrent();
+  } catch (e) { showKbFeedback(e.message, true); }
+}
+
+async function uploadKnowledgeFile() {
+  const sourceId = document.getElementById('kbSourceSelect').value;
+  const fileInput = document.getElementById('kbFileInput');
+  if (!sourceId) { showKbFeedback('Create or select a knowledge source first.', true); return; }
+  if (!fileInput.files.length) { showKbFeedback('Select a file to upload.', true); return; }
+  const fd = new FormData();
+  fd.append('organization_id', state.orgId);
+  fd.append('project_id', state.projId);
+  fd.append('source_id', sourceId);
+  fd.append('file', fileInput.files[0]);
+  try {
+    await api('/v1/knowledge/upload', { method: 'POST', body: fd });
+    fileInput.value = '';
+    showKbFeedback('Document uploaded and indexed.', false);
+    await refreshCurrent();
+  } catch (e) { showKbFeedback(e.message, true); }
+}
+
+async function savePolicy() {
+  await api('/v1/routing-policies', { method: 'POST', body: JSON.stringify({ organization_id: state.orgId, project_id: state.projId, name: document.getElementById('polName').value, mode: document.getElementById('polMode').value, config: { max_cost_usd: Number(document.getElementById('polCost').value), escalation_threshold: Number(document.getElementById('polEsc').value) }, activate: true }) });
+  document.getElementById('policyStatus').textContent = 'Policy saved and activated.';
+}
+
+async function createProject() {
+  await api('/v1/projects', { method: 'POST', body: JSON.stringify({ organization_id: state.orgId, name: document.getElementById('newProjName').value || 'New Project' }) });
+  await loadProjects(); await refreshCurrent();
+}
+
+async function loadGraph() {
+  const id = document.getElementById('graphExecSelect').value;
+  if (!id) return;
+  const g = await api(`/v1/executions/${id}/graph`);
+  const svg = document.getElementById('dagSvg');
+  const nodes = g.nodes || [];
+  const edges = g.edges || [];
+  const pos = {};
+  nodes.forEach((n, idx) => { pos[n.node_key] = { x: 40 + (idx % 4) * 260, y: 40 + Math.floor(idx / 4) * 100 }; });
+  let html = '';
+  edges.forEach(e => {
+    const a = pos[e.source], b = pos[e.target];
+    if (a && b) html += `<line x1="${a.x+95}" y1="${a.y+24}" x2="${b.x+95}" y2="${b.y+24}" stroke="#6366f1" stroke-width="2" />`;
+  });
+  nodes.forEach(n => {
+    const p = pos[n.node_key];
+    const col = n.status === 'completed' ? '#10b981' : (n.status === 'skipped' ? '#f59e0b' : '#ef4444');
+    html += `<g transform="translate(${p.x},${p.y})"><rect width="190" height="48" rx="8" fill="#18181b" stroke="${col}" stroke-width="1.5"/><text x="12" y="20" fill="#fafafa" font-size="12" font-weight="600">${esc(n.label)}</text><text x="12" y="36" fill="#a1a1aa" font-size="11">${esc(n.status)} • ${n.latency_ms}ms</text></g>`;
+  });
+  svg.innerHTML = html;
+}
+
+if (state.token) bootstrap();
+</script>
+</body>
+</html>
